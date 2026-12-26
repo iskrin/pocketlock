@@ -65,6 +65,8 @@
     <string name="appearance_title">Appearance</string>
     <string name="appearance_choose_image">Choose image</string>
     <string name="appearance_black_background">Black background</string>
+    <string name="appearance_system_wallpaper">Use system wallpaper</string>
+    <string name="appearance_hint_wallpaper">Follows your Android wallpaper, including live wallpapers. Preview shows a cropped area.</string>
     <string name="appearance_reset">Reset defaults</string>
     <string name="appearance_reset_section">Reset</string>
     <string name="appearance_tab_background">Background</string>

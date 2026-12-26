@@ -4,8 +4,10 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.media.ExifInterface
 import android.net.Uri
@@ -17,6 +19,7 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -132,6 +135,9 @@ class AppearanceActivity : Activity() {
         preview.pivotX = 0f
         preview.pivotY = 0f
         preview.setOnTouchListener { view, event ->
+            if (tab == TAB_BACKGROUND && Prefs.useSystemWallpaper(this)) {
+                return@setOnTouchListener false
+            }
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 view.parent?.requestDisallowInterceptTouchEvent(true)
             }
@@ -159,7 +165,14 @@ class AppearanceActivity : Activity() {
         findViewById<Button>(R.id.btnTabDots).setOnClickListener { setTab(TAB_DOTS) }
         findViewById<Button>(R.id.btnTabColors).setOnClickListener { setTab(TAB_COLORS) }
         findViewById<Button>(R.id.btnTabTopBar).setOnClickListener { setTab(TAB_TOPBAR) }
-        setTab(TAB_BACKGROUND)
+        val wallpaper = findViewById<CheckBox>(R.id.cbSystemWallpaper)
+        wallpaper.isChecked = Prefs.useSystemWallpaper(this)
+        updateBackgroundMode(wallpaper.isChecked)
+        wallpaper.setOnCheckedChangeListener { _, checked ->
+            Prefs.setUseSystemWallpaper(this, checked)
+            updateBackgroundMode(checked)
+            refreshPreview()
+        }
 
         val cbTopBar = findViewById<CheckBox>(R.id.cbTopBar)
         cbTopBar.isChecked = Prefs.isTopBarEnabled(this)
@@ -275,11 +288,46 @@ class AppearanceActivity : Activity() {
         findViewById<Button>(R.id.btnTabTopBar).alpha =
             if (newTab == TAB_TOPBAR) 1f else 0.5f
         findViewById<TextView>(R.id.tvHint).text = when (newTab) {
-            TAB_BACKGROUND -> getString(R.string.appearance_hint_background)
+            TAB_BACKGROUND -> getString(
+                if (Prefs.useSystemWallpaper(this)) R.string.appearance_hint_wallpaper
+                else R.string.appearance_hint_background
+            )
             TAB_DOTS -> getString(R.string.appearance_hint_dots)
             TAB_TOPBAR -> getString(R.string.appearance_hint_topbar)
             else -> getString(R.string.appearance_hint_colors)
         }
+    }
+
+    private fun updateBackgroundMode(wallpaper: Boolean) {
+        val visibility = if (wallpaper) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.image_buttons).visibility = visibility
+        findViewById<View>(R.id.background_sliders).visibility = visibility
+        findViewById<View>(R.id.btnResetBackground).visibility = visibility
+        setTab(tab)
+
+        val flag = WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER
+        window.setFlags(if (wallpaper) flag else 0, flag)
+        window.setBackgroundDrawableResource(
+            if (wallpaper) android.R.color.transparent else R.color.app_background
+        )
+        preview.setBackgroundColor(if (wallpaper) Color.TRANSPARENT else Color.BLACK)
+        previewContainer.background.alpha = if (wallpaper) 0 else 255
+
+        // Android renders the wallpaper at window size. Leave only the scaled preview
+        // transparent so the settings and the space on either side stay legible.
+        val root = findViewById<View>(R.id.appearance_root)
+        root.background = if (wallpaper) object : ColorDrawable(getColor(R.color.app_background)) {
+            override fun draw(canvas: Canvas) {
+                val left = previewContainer.left + preview.translationX
+                val top = previewContainer.top.toFloat()
+                val save = canvas.save()
+                canvas.clipOutRect(
+                    left, top, left + screenW * previewScale, top + screenH * previewScale
+                )
+                super.draw(canvas)
+                canvas.restoreToCount(save)
+            }
+        } else null
     }
 
     private fun updateTopBarOptions(enabled: Boolean) {
@@ -307,6 +355,7 @@ class AppearanceActivity : Activity() {
         preview.scaleY = scale
         preview.translationX = (available - finalW) / 2f
         preview.translationY = 0f
+        findViewById<View>(R.id.appearance_root).invalidate()
     }
 
     private fun refreshPreview() {

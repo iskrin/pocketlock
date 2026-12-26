@@ -36,6 +36,7 @@ object Prefs {
     private const val KEY_PRESS_COUNT = "press_count"
 
     private const val KEY_BG_ENABLED = "bg_enabled"
+    private const val KEY_SYSTEM_WALLPAPER = "system_wallpaper"
     private const val KEY_BG_SCALE = "bg_scale"
     private const val KEY_BG_OFFSET_X = "bg_offset_x"
     private const val KEY_BG_OFFSET_Y = "bg_offset_y"
@@ -249,6 +250,14 @@ object Prefs {
         sp(context).edit().putBoolean(KEY_BG_ENABLED, enabled).apply()
     }
 
+    // Keep the user's photo and its transform intact while Android supplies the background.
+    fun useSystemWallpaper(context: Context): Boolean =
+        sp(context).getBoolean(KEY_SYSTEM_WALLPAPER, false)
+
+    fun setUseSystemWallpaper(context: Context, enabled: Boolean) {
+        sp(context).edit().putBoolean(KEY_SYSTEM_WALLPAPER, enabled).apply()
+    }
+
     fun backgroundScale(context: Context): Float = sp(context).getFloat(KEY_BG_SCALE, 1f)
 
     fun setBackgroundScale(context: Context, value: Float) {
@@ -394,6 +403,7 @@ object Prefs {
 
     fun resetAppearance(context: Context) {
         sp(context).edit()
+            .remove(KEY_SYSTEM_WALLPAPER)
             .remove(KEY_BG_SCALE)
             .remove(KEY_BG_OFFSET_X)
             .remove(KEY_BG_OFFSET_Y)
