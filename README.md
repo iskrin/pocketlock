@@ -20,8 +20,9 @@ work on any Android 8.0+ device.
   so the first frame after wake-up is the lock screen itself.
 - **Slide-down unlock animation.**
 - **Click sound & vibration** (can be turned off).
-- **Custom appearance** — your own background photo (stored losslessly as WebP/PNG, up to 4096 px),
-  pan/zoom, plus dot size, position and colors from a palette.
+- **Custom appearance** — follow the Android wallpaper (including live wallpapers), use a photo
+  (stored losslessly as WebP/PNG, up to 4096 px), or keep a black background. Adjust dot size,
+  position and colors from a palette.
 - **Aspect-ratio independent** — positions are stored as fractions of the screen, so the same
   settings adapt to any resolution (16:9, 4:3, ...).
 - **No ads, no analytics, no internet permission.**
@@ -49,9 +50,15 @@ adb install -r PocketLock-1.0.apk
 
 Open **Appearance…** from the Options tab:
 
-- **Background** — choose your own photo or keep the black background; pan/zoom the image.
+- **Background** — enable **Use system wallpaper** to follow the wallpaper set in Android.
+  Android draws it live, so changing the system wallpaper also changes Pocket Lock. The preview
+  shows a crop. Turn the option off to restore your photo with its pan and zoom, or the black background.
 - **Dots** — size, spacing and position of the three dots.
 - **Colors** — color palette + opacity for the active and inactive dot.
+
+If Android uses separate home and lock screen wallpapers, it decides which one appears while
+locked. Apply the live wallpaper to both screens for a consistent result. Wallpaper mode can
+stop the game underneath. If your emulator restarts or flashes on unlock, turn the option off.
 
 ## Building from source
 

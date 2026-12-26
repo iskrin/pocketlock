@@ -17,7 +17,7 @@ import android.view.WindowManager
 import android.util.Log
 import java.lang.ref.WeakReference
 
-class LockActivity : Activity() {
+open class LockActivity : Activity() {
 
     private lateinit var lockView: LockOverlayView
     private var unlocking = false
@@ -62,10 +62,8 @@ class LockActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // In the overlay mode the lock screen is drawn by the overlay window on top of this
-        // activity, so this activity shows a plain black window instead. That keeps the app
-        // below stopped (an opaque window) while making sure system snapshots / closing
-        // windows never contain a copy of the lock screen.
+        // Only one window should draw the dots. The activity can still host the wallpaper
+        // when the overlay handles the lock controls.
         lockView.visibility = if (LockService.isOverlayAttached) View.INVISIBLE else View.VISIBLE
         goImmersive()
         lockView.requestFocus()
@@ -181,7 +179,12 @@ class LockActivity : Activity() {
         private var destroyCallback: (() -> Unit)? = null
 
         fun launch(context: Context) {
-            val intent = Intent(context, LockActivity::class.java)
+            val target = if (Prefs.useSystemWallpaper(context)) {
+                WallpaperLockActivity::class.java
+            } else {
+                LockActivity::class.java
+            }
+            val intent = Intent(context, target)
             intent.addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK
                     or Intent.FLAG_ACTIVITY_SINGLE_TOP

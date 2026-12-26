@@ -140,8 +140,9 @@ object LockAppearance {
     }
 
     fun loadBackground(context: Context): Bitmap? {
+        if (Prefs.useSystemWallpaper(context) || !Prefs.isBackgroundEnabled(context)) return null
         cachedBitmap?.let { if (!it.isRecycled) return it }
-        val file = if (Prefs.isBackgroundEnabled(context)) existingBackgroundFile(context) else null
+        val file = existingBackgroundFile(context)
         val bitmap = if (file != null) decodeFile(context, file) else null
         cachedBitmap = bitmap
         return bitmap

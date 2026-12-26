@@ -13,6 +13,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.graphics.PixelFormat
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -29,11 +30,11 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.WindowInsets
 import android.view.WindowManager
+import java.lang.ref.WeakReference
 
 class LockService : Service() {
 
     private var screenReceiver: BroadcastReceiver? = null
-    private var overlayView: LockOverlayView? = null
     private var lockArmed = false
     private var mediaMuted = false
     private var audioActiveCount = 0
@@ -172,10 +173,8 @@ class LockService : Service() {
 
     private fun armLock() {
         // The overlay provides the visuals (attached while the screen is off, so there is no
-        // flash on wake). The lock activity is launched as well: being an opaque activity above
-        // the running app, it makes the system stop that app - no music or gameplay continues
-        // behind the lock screen. The overlay window sits above the activity, so it is never
-        // visible itself.
+        // flash on wake). The activity underneath pauses the running app and, when requested,
+        // hosts the system wallpaper.
         //
         // The activity is launched right away (no delay): it has to be on top before the screen
         // is turned on again. Otherwise the app resumes first and gets stopped a moment later,
@@ -301,9 +300,9 @@ class LockService : Service() {
             // so show the lock screen as an activity above the system keyguard.
             detachOverlay()
             LockActivity.launch(this)
-        } else {
-            // Watch for apps that keep playing behind the lock (they ignore onPause); they are
-            // stopped once the audio has been active for a moment.
+        } else if (!Prefs.useSystemWallpaper(this)) {
+            // Only the translucent lock needs to check for apps that ignore onPause.
+            // Starting the opaque PauseActivity in wallpaper mode would hide the wallpaper.
             audioActiveCount = 0
             handler.removeCallbacks(audioCheckRunnable)
             handler.postDelayed(audioCheckRunnable, AUDIO_CHECK_START_DELAY_MS)
@@ -337,8 +336,7 @@ class LockService : Service() {
         params.setTitle("PocketLock")
         try {
             (getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(view, params)
-            overlayView = view
-            isOverlayAttached = true
+            overlayRef = WeakReference(view)
             Log.i(TAG, "overlay attached")
         } catch (t: Throwable) {
             Prefs.setLastKey(this, "overlay error: ${t.javaClass.simpleName}")
@@ -408,9 +406,8 @@ class LockService : Service() {
         handler.removeCallbacks(audioCheckRunnable)
         PauseActivity.finishIfRunning()
         val view = overlayView ?: return
-        overlayView = null
+        overlayRef = null
         lockArmed = false
-        isOverlayAttached = false
         if (unmuteMedia) {
             lockedPackage = null
         }
@@ -499,9 +496,15 @@ class LockService : Service() {
         var isRunning = false
             private set
 
-        @Volatile
-        var isOverlayAttached = false
-            private set
+        // WindowManager owns the attached view. The wallpaper activity only needs it while
+        // its own window is visible, and must not retain the service after detachment.
+        private var overlayRef: WeakReference<LockOverlayView>? = null
+        private val overlayView get() = overlayRef?.get()
+        val isOverlayAttached get() = overlayView != null
+
+        fun setWallpaperVisible(visible: Boolean) {
+            overlayView?.setBackgroundColor(if (visible) Color.TRANSPARENT else Color.BLACK)
+        }
 
         private var focusRequest: AudioFocusRequest? = null
 

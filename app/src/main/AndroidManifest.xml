@@ -48,6 +48,16 @@
             android:theme="@style/LockTheme" />
 
         <activity
+            android:name=".WallpaperLockActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity="pl.iskri.pocketlock.lock"
+            android:theme="@style/WallpaperLockTheme" />
+
+        <activity
             android:name=".PauseActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:excludeFromRecents="true"
